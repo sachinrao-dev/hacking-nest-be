@@ -1,8 +1,6 @@
 import "reflect-metadata";
 import express from "express";
 import cors from "cors";
-import http from "http";
-import { WebSocketServer, WebSocket } from "ws";
 import { LessThan } from "typeorm";
 import { AppDataSource } from "./config/data-source.js";
 import { Contact } from "./entities/Contact.js";
@@ -10,9 +8,14 @@ import { Contact } from "./entities/Contact.js";
 const app = express();
 const PORT = process.env.PORT ?? 3001;
 
+const frontendUrl = process.env.FRONTEND_URL;
+const allowedOrigins = frontendUrl
+  ? [frontendUrl, "http://localhost:5173", "http://localhost:5174"]
+  : ["http://localhost:5173", "http://localhost:5174"];
+
 app.use(
   cors({
-    origin: ["http://localhost:5173", "http://localhost:5174"],
+    origin: allowedOrigins,
     methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     credentials: true,
@@ -27,24 +30,6 @@ interface ContactRequest {
   course: string;
   message: string;
 }
-
-const server = http.createServer(app);
-
-const wss = new WebSocketServer({ server, path: "/ws" });
-
-function broadcast(data: object) {
-  const payload = JSON.stringify(data);
-  wss.clients.forEach((client) => {
-    if (client.readyState === WebSocket.OPEN) {
-      client.send(payload);
-    }
-  });
-}
-
-wss.on("connection", (ws) => {
-  console.log("Admin connected via WebSocket");
-  ws.on("close", () => console.log("Admin disconnected"));
-});
 
 AppDataSource.initialize()
   .then(() => {
@@ -83,9 +68,7 @@ AppDataSource.initialize()
       }
 
       const contact = contactRepo.create({ name, email, phone, course, message });
-      const saved = await contactRepo.save(contact);
-
-      broadcast({ type: "NEW_CONTACT", contact: saved });
+      await contactRepo.save(contact);
 
       console.log(`[Contact] Saved: ${name} (${email})`);
       res.status(200).json({ success: true, message: "Message received." });
@@ -100,9 +83,8 @@ AppDataSource.initialize()
       res.json({ status: "ok", timestamp: new Date().toISOString() });
     });
 
-    server.listen(PORT, () => {
+    app.listen(PORT, () => {
       console.log(`Server running on http://localhost:${PORT}`);
-      console.log(`WebSocket running on ws://localhost:${PORT}/ws`);
     });
   })
   .catch((err) => {
