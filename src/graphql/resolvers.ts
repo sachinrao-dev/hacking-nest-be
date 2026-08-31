@@ -31,7 +31,7 @@ export const resolvers = {
         return { success: false, message: "Invalid email address.", contact: null };
       }
 
-      const contact = contactRepo().create({ name, email: email || null, phone, course, message });
+      const contact = contactRepo().create({ name, email: email || undefined, phone, course, message });
       const saved = await contactRepo().save(contact);
 
       console.log(`[Contact] Saved: ${name} (${email || "no email"})`);
