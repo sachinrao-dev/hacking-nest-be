@@ -10,10 +10,14 @@
     "lint": "eslint src/"
   },
   "dependencies": {
+    "@apollo/server": "^5.5.1",
+    "@as-integrations/express4": "^1.1.2",
     "@neondatabase/serverless": "^1.1.0",
     "cors": "^2.8.5",
     "dotenv": "^17.4.2",
     "express": "^4.21.0",
+    "graphql": "^16.14.2",
+    "graphql-tag": "^2.12.7",
     "pg": "^8.22.0",
     "reflect-metadata": "^0.2.2",
     "typeorm": "^1.1.0",
